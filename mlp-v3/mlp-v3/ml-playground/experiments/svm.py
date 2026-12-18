@@ -4,7 +4,7 @@ import streamlit as st
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.svm import SVC
 
-from utils.plots import COLOURS, INK, line_chart, style
+from utils.plots import show_chart, COLOURS, INK, line_chart, style
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 C_VALUES = [0.01, 0.1, 0.5, 1.0, 5.0, 10.0, 100.0]
@@ -17,14 +17,31 @@ st.markdown(
 )
 
 controls, results = st.columns([1, 2.6], gap="large")
+st.session_state.setdefault("svm_kernel", "rbf")
+st.session_state.setdefault("svm_c", 1.0)
+st.session_state.setdefault("svm_gamma", 1.0)
+
+
+def _set_svm_preset(kern, c_val, g_val):
+    st.session_state["svm_kernel"] = kern
+    st.session_state["svm_c"] = c_val
+    st.session_state["svm_gamma"] = g_val
+    st.session_state["svm_break_scaling"] = False
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button("Linear", on_click=_set_svm_preset, args=("linear", 1.0, 1.0), use_container_width=True)
+    p2.button("RBF sweet", on_click=_set_svm_preset, args=("rbf", 1.0, 1.0), use_container_width=True)
+    p3.button("Overfit", on_click=_set_svm_preset, args=("rbf", 100.0, 10.0), use_container_width=True)
     st.markdown("#### The model")
-    kernel = st.radio("Kernel", ["rbf", "linear", "poly"],
+    kernel = st.radio("Kernel", ["rbf", "linear", "poly"], key="svm_kernel",
                       help="Linear draws a straight boundary; RBF and Poly bend it in higher dimensions.")
     c_value = st.select_slider(
         "C (margin strictness)",
         C_VALUES,
-        value=1.0,
+        key="svm_c",
         help="Small C allows a wider, softer margin; large C penalises every misclassified point.",
     )
     gamma = "scale"
@@ -33,7 +50,7 @@ with controls:
         gamma = st.select_slider(
             "Gamma (reach)",
             GAMMA_VALUES,
-            value=1.0,
+            key="svm_gamma",
             help="Higher gamma makes each training point influence a tighter neighbourhood.",
         )
     elif kernel == "poly":
@@ -146,20 +163,18 @@ with results:
                 marker=dict(symbol="circle-open", size=14, color=INK, line=dict(width=1.8, color=INK)),
                 hoverinfo="skip",
             )
-        st.plotly_chart(
+        show_chart(
             style(figure, height=460, xaxis=dict(title=feature_names[0], range=[low[0], high[0]]),
                   yaxis=dict(title=feature_names[1], range=[low[1], high[1]])),
-            theme=None,
-        )
+            )
 
     svm_boundary_panel()
 
     st.markdown("**Accuracy across C** (log scale)")
     series = {"Training": train_scores, "5-fold CV": cv_means} if use_cv else {"Training": train_scores, "Test": test_scores}
     bands = {"5-fold CV": (cv_means, cv_stds)} if use_cv else None
-    st.plotly_chart(
+    show_chart(
         line_chart(C_VALUES, series, "C", "Accuracy", mark=c_value, log_x=True, bands=bands),
-        theme=None,
     )
 
 with st.expander("Margins, support vectors, and the kernel trick"):

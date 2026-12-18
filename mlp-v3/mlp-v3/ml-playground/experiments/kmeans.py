@@ -3,7 +3,7 @@ import streamlit as st
 from sklearn.cluster import KMeans
 
 from utils.data import make_cluster_data
-from utils.plots import COLOURS, INK, line_chart, style
+from utils.plots import show_chart, COLOURS, INK, line_chart, style
 from utils.ui import mark_challenge_complete, show_code_expander
 
 st.title("K-Means")
@@ -100,11 +100,11 @@ with results:
                            text=[str(i + 1) for i in range(k)], textposition="top center",
                            textfont=dict(size=16, color=INK),
                            marker=dict(symbol="x", size=14, color=INK))
-        st.plotly_chart(style(figure, height=460, xaxis_title="Feature 1",
-                              yaxis=dict(title="Feature 2", scaleanchor="x")), theme=None)
+        show_chart(style(figure, height=460, xaxis_title="Feature 1",
+                              yaxis=dict(title="Feature 2", scaleanchor="x")))
 
         st.markdown("**Elbow chart**: inertia for each k (best of 10 k-means++ starts)")
-        st.plotly_chart(line_chart(range(1, 9), {"Inertia": references}, "k", "Inertia", mark=k), theme=None)
+        show_chart(line_chart(range(1, 9), {"Inertia": references}, "k", "Inertia", mark=k))
 
     km_player()
 

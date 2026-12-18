@@ -11,7 +11,7 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
-from utils.plots import boundary_figure
+from utils.plots import show_chart, boundary_figure
 from utils.ui import classification_data_ex, show_code_expander
 
 MODEL_ZOO = {
@@ -31,12 +31,45 @@ st.markdown(
 )
 
 controls, results = st.columns([1, 2.8], gap="large")
+st.session_state.setdefault(
+    "arena_models",
+    ["Logistic Regression", "RBF SVM (C=1)", "Random Forest (40 trees)"],
+)
+
+
+def _set_arena_preset(models, shape, break_scale):
+    st.session_state["arena_models"] = models
+    st.session_state["arena_source"] = "Synthetic"
+    st.session_state["arena_shape"] = shape
+    st.session_state["arena_break_scaling"] = break_scale
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button(
+        "Moons",
+        on_click=_set_arena_preset,
+        args=(["Logistic Regression", "RBF SVM (C=1)", "Random Forest (40 trees)"], "Moons", False),
+        use_container_width=True,
+    )
+    p2.button(
+        "Break scale",
+        on_click=_set_arena_preset,
+        args=(["KNN (k=7)", "RBF SVM (C=1)", "Random Forest (40 trees)"], "Moons", True),
+        use_container_width=True,
+    )
+    p3.button(
+        "Spiral",
+        on_click=_set_arena_preset,
+        args=(["Logistic Regression", "RBF SVM (C=1)", "Mini Neural Net (12, 12)"], "Spiral", False),
+        use_container_width=True,
+    )
     st.markdown("#### Contenders")
     selected = st.multiselect(
         "Choose 2 or 3 models",
         list(MODEL_ZOO.keys()),
-        default=["Logistic Regression", "RBF SVM (C=1)", "Random Forest (40 trees)"],
+        key="arena_models",
         max_selections=3,
     )
     bundle = classification_data_ex(
@@ -72,11 +105,10 @@ with results:
             with col:
                 st.markdown(f"**{name}**")
                 st.caption(f"Train: {tr_acc:.1%} · Test: {te_acc:.1%} · {fit_ms:.1f} ms")
-                st.plotly_chart(
+                show_chart(
                     boundary_figure(clf, train, test, probability=True,
                                     feature_names=feature_names, height=340, show_legend=False),
-                    theme=None,
-                )
+                            )
 
         st.markdown("#### Scoreboard")
         st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)

@@ -6,7 +6,7 @@ import streamlit as st
 from utils.data import make_regression_data
 from utils.gradient_descent import gradient_descent, largest_stable_learning_rate
 from utils.metrics import best_fit_line, mean_squared_error
-from utils.plots import line_chart, regression_figure
+from utils.plots import show_chart, line_chart, regression_figure
 from utils.ui import mark_challenge_complete, show_code_expander
 
 st.title("Linear Regression")
@@ -71,11 +71,10 @@ with by_hand:
             st.success("You are within touching distance of the best line.", icon=":material/check_circle:")
         else:
             st.info("Move the slope and intercept to bring your MSE down.", icon=":material/tune:")
-        st.plotly_chart(
+        show_chart(
             regression_figure(base_data, slope, intercept, true_line, show_errors,
                               outliers=st.session_state.lr_outliers),
-            theme=None,
-        )
+            )
 
 with automatic:
     controls, results = st.columns([1, 2.6], gap="large")
@@ -135,14 +134,13 @@ with automatic:
                 st.info("Still on the way down. Press Play, or try more iterations or a larger learning rate.",
                         icon=":material/trending_down:")
 
-            st.plotly_chart(
+            show_chart(
                 regression_figure(base_data, model.slope, model.intercept, true_line,
                                   name="Model's line", outliers=st.session_state.lr_outliers),
-                theme=None,
-            )
+                    )
             st.markdown("**Loss curve**: MSE after each iteration (log scale)")
             st.plotly_chart(line_chart(history.index, {"MSE": history.mse}, "Iteration", "MSE",
-                                       mark=step, log_y=True), theme=None)
+                                       mark=step, log_y=True))
 
     gd_player()
 

@@ -4,7 +4,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.tree import DecisionTreeClassifier
 
-from utils.plots import BLUE, INK, ORANGE, boundary_figure, line_chart, style
+from utils.plots import show_chart, BLUE, INK, ORANGE, boundary_figure, line_chart, style
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 TREE_COUNTS = [1, 2, 5, 10, 20, 40, 60, 80, 100]
@@ -91,7 +91,7 @@ with results:
             icon=":material/flag:",
         )
 
-    st.plotly_chart(boundary_figure(model, train, test, probability=True, feature_names=feature_names), theme=None)
+    show_chart(boundary_figure(model, train, test, probability=True, feature_names=feature_names))
 
     left, right = st.columns(2)
     with left:
@@ -101,7 +101,7 @@ with results:
         curve_fig = line_chart(TREE_COUNTS, series, "Number of trees", "Accuracy", mark=n_trees, bands=bands)
         curve_fig.add_hline(y=tree_test, line=dict(color=INK, width=1, dash="dash"),
                             annotation_text="Single tree (test)", annotation_position="bottom right")
-        st.plotly_chart(curve_fig, theme=None)
+        show_chart(curve_fig)
     with right:
         st.markdown("**Individual trees vs the forest** (test accuracy)")
         tree_accs = [est.score(*test) for est in model.estimators_]
@@ -110,10 +110,9 @@ with results:
                               marker=dict(color=BLUE, line=dict(color="white", width=1)))
         bar_fig.add_vline(x=forest_test, line=dict(color=ORANGE, width=2.5),
                           annotation_text=f"Forest ({forest_test:.1%})", annotation_position="top left")
-        st.plotly_chart(
+        show_chart(
             style(bar_fig, height=280, xaxis_title="Test accuracy", yaxis_title="Trees", showlegend=False),
-            theme=None,
-        )
+            )
 
 with st.expander("Why averaging trees works"):
     st.markdown(

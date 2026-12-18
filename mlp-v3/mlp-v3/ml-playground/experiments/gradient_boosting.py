@@ -5,7 +5,7 @@ import streamlit as st
 from sklearn.ensemble import GradientBoostingClassifier, HistGradientBoostingClassifier
 from sklearn.metrics import log_loss
 
-from utils.plots import boundary_figure, line_chart
+from utils.plots import show_chart, boundary_figure, line_chart
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 HAS_XGB = importlib.util.find_spec("xgboost") is not None
@@ -138,14 +138,13 @@ with results:
                 icon=":material/flag:",
             )
 
-        st.plotly_chart(boundary_figure(model, train, test, probability=True, feature_names=feature_names), theme=None)
+        show_chart(boundary_figure(model, train, test, probability=True, feature_names=feature_names))
 
         st.markdown("**Accuracy across boosting rounds**: watch for test accuracy plateauing or slipping")
-        st.plotly_chart(
+        show_chart(
             line_chart(ROUNDS_GRID, {"Training": train_scores, "Test": test_scores},
                        "Boosting rounds", "Accuracy", mark=n_rounds),
-            theme=None,
-        )
+            )
 
     gb_player()
 

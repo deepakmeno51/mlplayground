@@ -6,7 +6,7 @@ import streamlit as st
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, precision_score, recall_score
 
-from utils.plots import COLOURS, INK, boundary_figure, style
+from utils.plots import show_chart, COLOURS, INK, boundary_figure, style
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 THRESHOLDS = [round(t, 2) for t in np.arange(0.05, 0.96, 0.05)]
@@ -63,10 +63,9 @@ with results:
         else:
             st.info("Challenge: catch at least 95% of class 1 with precision as high as possible.",
                     icon=":material/flag:")
-        st.plotly_chart(
+        show_chart(
             boundary_figure(model, train, test, probability=True, threshold=threshold, feature_names=feature_names),
-            theme=None,
-        )
+            )
 
         left, right = st.columns(2)
         with left:
@@ -76,7 +75,7 @@ with results:
                 z=matrix, x=["Predicted 0", "Predicted 1"], y=["Actual 0", "Actual 1"],
                 text=matrix, texttemplate="%{text}", textfont=dict(size=20), showscale=False,
                 colorscale=[[0, "#eef4fc"], [1, "#86b3e8"]], hoverinfo="skip"))
-            st.plotly_chart(style(figure, height=300, yaxis_autorange="reversed"), theme=None)
+            st.plotly_chart(style(figure, height=300, yaxis_autorange="reversed"))
         with right:
             st.markdown("**From score to probability** (test points)")
             edge = max(4.0, float(np.abs(scores).max()) * 1.1)
@@ -89,7 +88,7 @@ with results:
                 figure.add_scatter(x=scores[chosen], y=probabilities[chosen], mode="markers",
                                    name=f"Class {label}", marker=dict(color=COLOURS[label], size=8))
             figure.add_hline(y=threshold, line=dict(color=INK, width=1, dash="dot"))
-            st.plotly_chart(style(figure, height=300, xaxis_title="Score z", yaxis_title="P(class 1)"), theme=None)
+            show_chart(style(figure, height=300, xaxis_title="Score z", yaxis_title="P(class 1)"))
 
     threshold_panel()
 

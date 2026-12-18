@@ -1,8 +1,17 @@
 import numpy as np
 import plotly.graph_objects as go
+import streamlit as st
 
-BLUE, ORANGE, INK, GRID = "#2a78d6", "#eb6834", "#17203A", "#E4E7F0"
+BLUE, ORANGE, INK, SLATE, GRID = "#2a78d6", "#eb6834", "#17203A", "#64748b", "rgba(128,128,128,0.18)"
 COLOURS = [BLUE, ORANGE, "#1baf7a", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#e34948"]
+PLOT_CONFIG = {"displayModeBar": False}
+
+
+def show_chart(figure, **kwargs):
+    """Render a Plotly figure with Streamlit's light/dark theme and clean chrome."""
+    kwargs.setdefault("theme", "streamlit")
+    kwargs.setdefault("config", PLOT_CONFIG)
+    return st.plotly_chart(figure, **kwargs)
 
 
 def regression_figure(data, slope, intercept, true_line=None, show_errors=True,
@@ -28,18 +37,18 @@ def regression_figure(data, slope, intercept, true_line=None, show_errors=True,
         oy = [p[1] for p in outliers]
         figure.add_scatter(x=ox, y=oy, mode="markers", name="Added outliers",
                            marker=dict(color="#e34948", symbol="x", size=12,
-                                       line=dict(color=INK, width=1)))
+                                       line=dict(color="#e34948", width=1.5)))
     figure.add_scatter(x=ends, y=slope * ends + intercept, mode="lines", name=name,
                        line=dict(color=ORANGE, width=3))
 
     if true_line:
         figure.add_scatter(x=ends, y=true_line[0] * ends + true_line[1], mode="lines",
-                           name="True line", line=dict(color=INK, width=2, dash="dash"))
+                           name="True line", line=dict(color=SLATE, width=2, dash="dash"))
 
     pad = max(2.0, 0.15 * (y.max() - y.min()))
     figure.update_layout(
         height=430, margin=dict(l=60, r=15, t=40, b=50),
-        paper_bgcolor="white", plot_bgcolor="white", font=dict(color=INK),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0),
         xaxis=dict(title="x", range=[-0.2, 10.2], gridcolor=GRID, zeroline=False),
         yaxis=dict(title="y", range=[y.min() - pad, y.max() + pad], gridcolor=GRID, zeroline=False),
@@ -48,9 +57,9 @@ def regression_figure(data, slope, intercept, true_line=None, show_errors=True,
 
 
 def style(figure, height=430, **layout):
-    """The look shared by the other charts."""
+    """Shared light/dark-compatible Plotly layout."""
     figure.update_layout(height=height, margin=dict(l=60, r=15, t=40, b=50),
-                         paper_bgcolor="white", plot_bgcolor="white", font=dict(color=INK),
+                         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                          legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0))
     figure.update_layout(**layout)
     figure.update_xaxes(gridcolor=GRID, zeroline=False)
@@ -74,7 +83,7 @@ def line_chart(x, series, x_title, y_title, mark=None, log_x=False, log_y=False,
                 x=x_list + x_list[::-1],
                 y=list(upper) + list(lower[::-1]),
                 fill="toself",
-                fillcolor="rgba(27,175,122,0.16)" if b_idx == 0 else "rgba(42,120,214,0.14)",
+                fillcolor="rgba(27,175,122,0.18)" if b_idx == 0 else "rgba(42,120,214,0.16)",
                 line=dict(color="rgba(0,0,0,0)"),
                 name=f"{b_name} (±1 std)",
                 hoverinfo="skip",
@@ -82,9 +91,9 @@ def line_chart(x, series, x_title, y_title, mark=None, log_x=False, log_y=False,
     for index, (name, values) in enumerate(series.items()):
         colour = COLOURS[index % len(COLOURS)]
         figure.add_scatter(x=x_list, y=list(values), mode="lines", name=name,
-                           line=dict(color=colour, width=2))
+                           line=dict(color=colour, width=2.2))
     if mark is not None:
-        figure.add_vline(x=mark, line=dict(color=INK, width=1, dash="dot"))
+        figure.add_vline(x=mark, line=dict(color=SLATE, width=1.4, dash="dot"))
     if log_y:
         every = np.concatenate([np.asarray(v, dtype=float) for v in series.values()])
         positive = every[np.isfinite(every) & (every > 0)]
@@ -131,6 +140,7 @@ def boundary_figure(model, train, test, probability=False, threshold=0.5,
             chosen = points[labels == label]
             figure.add_scatter(x=chosen[:, 0], y=chosen[:, 1], mode="markers",
                                name=f"Class {label} ({part})",
+                               hovertemplate=f"{feature_names[0]}=%{{x:.2f}}<br>{feature_names[1]}=%{{y:.2f}}<extra>Class {label} ({part})</extra>",
                                marker=dict(color=COLOURS[label], symbol=symbol, size=8,
                                            line=dict(color="white" if part == "train" else INK, width=1)))
     return style(figure, height=height, showlegend=show_legend,

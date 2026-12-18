@@ -16,7 +16,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 from utils.data import make_imbalanced_data
-from utils.plots import BLUE, INK, ORANGE, style
+from utils.plots import show_chart, BLUE, INK, ORANGE, style
 from utils.ui import mark_challenge_complete, show_code_expander
 
 THRESHOLDS = [round(t, 2) for t in np.arange(0.05, 0.96, 0.05)]
@@ -99,11 +99,10 @@ with results:
                                 line=dict(color=BLUE, width=2.5))
             roc_fig.add_scatter(x=[cur_fpr], y=[rec], mode="markers", name=f"t = {threshold:.2f}",
                                 marker=dict(color=ORANGE, size=12, line=dict(color=INK, width=1.5)))
-            st.plotly_chart(
+            show_chart(
                 style(roc_fig, height=320, xaxis=dict(title="False Positive Rate", range=[-0.02, 1.02]),
                       yaxis=dict(title="True Positive Rate (Recall)", range=[-0.02, 1.04])),
-                theme=None,
-            )
+                    )
         with right:
             st.markdown(f"**Precision-Recall Curve** (AP = {ap:.3f})")
             pr_fig = go.Figure()
@@ -114,11 +113,10 @@ with results:
                                line=dict(color=ORANGE, width=2.5))
             pr_fig.add_scatter(x=[rec], y=[prec], mode="markers", name=f"t = {threshold:.2f}",
                                marker=dict(color=BLUE, size=12, line=dict(color=INK, width=1.5)))
-            st.plotly_chart(
+            show_chart(
                 style(pr_fig, height=320, xaxis=dict(title="Recall", range=[-0.02, 1.02]),
                       yaxis=dict(title="Precision", range=[-0.02, 1.04])),
-                theme=None,
-            )
+                    )
 
         st.markdown("**Confusion matrix** (test set)")
         cm = np.array([[tn, fp], [fn, tp]])
@@ -127,7 +125,7 @@ with results:
             text=cm, texttemplate="%{text}", textfont=dict(size=20), showscale=False,
             colorscale=[[0, "#eef4fc"], [1, "#86b3e8"]], hoverinfo="skip",
         ))
-        st.plotly_chart(style(cm_fig, height=240, yaxis_autorange="reversed"), theme=None)
+        st.plotly_chart(style(cm_fig, height=240, yaxis_autorange="reversed"))
 
     threshold_metrics_panel()
 

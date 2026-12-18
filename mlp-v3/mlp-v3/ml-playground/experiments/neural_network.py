@@ -6,7 +6,7 @@ import streamlit as st
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.neural_network import MLPClassifier
 
-from utils.plots import BLUE, INK, ORANGE, boundary_figure, line_chart, style
+from utils.plots import show_chart, BLUE, INK, ORANGE, boundary_figure, line_chart, style
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 st.title("Mini Neural Network (MLP)")
@@ -16,13 +16,33 @@ st.markdown(
 )
 
 controls, results = st.columns([1, 2.6], gap="large")
+st.session_state.setdefault("mlp_layers", 2)
+st.session_state.setdefault("mlp_units", 12)
+st.session_state.setdefault("mlp_act", "tanh")
+st.session_state.setdefault("mlp_lr", 0.01)
+st.session_state.setdefault("mlp_epochs", 300)
+
+
+def _set_mlp_preset(layers, units, act, lrate, epochs):
+    st.session_state["mlp_layers"] = layers
+    st.session_state["mlp_units"] = units
+    st.session_state["mlp_act"] = act
+    st.session_state["mlp_lr"] = lrate
+    st.session_state["mlp_epochs"] = epochs
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button("Underfit", on_click=_set_mlp_preset, args=(1, 3, "relu", 0.01, 120), use_container_width=True)
+    p2.button("Spiral tanh", on_click=_set_mlp_preset, args=(2, 16, "tanh", 0.01, 400), use_container_width=True)
+    p3.button("Deep ReLU", on_click=_set_mlp_preset, args=(2, 24, "relu", 0.01, 400), use_container_width=True)
     st.markdown("#### The architecture")
-    n_layers = st.radio("Hidden layers", [1, 2], horizontal=True)
-    n_units = st.slider("Neurons per hidden layer", 2, 32, 12)
-    activation = st.radio("Activation function", ["relu", "tanh", "logistic"], horizontal=True)
-    lr = st.select_slider("Learning rate", [0.001, 0.003, 0.01, 0.03, 0.1], value=0.01)
-    max_iter = st.slider("Training epochs", 20, 600, 250, 20)
+    n_layers = st.radio("Hidden layers", [1, 2], horizontal=True, key="mlp_layers")
+    n_units = st.slider("Neurons per hidden layer", 2, 32, key="mlp_units")
+    activation = st.radio("Activation function", ["relu", "tanh", "logistic"], horizontal=True, key="mlp_act")
+    lr = st.select_slider("Learning rate", [0.001, 0.003, 0.01, 0.03, 0.1], key="mlp_lr")
+    max_iter = st.slider("Training epochs", 20, 600, step=20, key="mlp_epochs")
     bundle = classification_data_ex(
         allow_break_scaling=False,
         allow_cv=False,
@@ -73,19 +93,17 @@ with results:
             icon=":material/flag:",
         )
 
-    st.plotly_chart(
+    show_chart(
         boundary_figure(model, train, test, probability=True, feature_names=feature_names),
-        theme=None,
     )
 
     left, right = st.columns(2)
     with left:
         st.markdown("**Training loss curve** (log loss per epoch)")
-        st.plotly_chart(
+        show_chart(
             line_chart(range(1, len(model.loss_curve_) + 1), {"Loss": model.loss_curve_},
                        "Epoch", "Log loss"),
-            theme=None,
-        )
+            )
     with right:
         st.markdown("**Network topology** (edge colour = learned weight sign)")
         layer_sizes = [2] + [min(sz, 10) for sz in hidden_layers] + [1]
@@ -121,12 +139,12 @@ with results:
             )
         net_fig.update_layout(
             height=280, margin=dict(l=20, r=20, t=35, b=35),
-            paper_bgcolor="white", plot_bgcolor="white", showlegend=False,
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", showlegend=False,
             xaxis=dict(tickvals=list(range(len(layer_names))), ticktext=layer_names,
                        showgrid=False, zeroline=False),
             yaxis=dict(visible=False, range=[0, 1]),
         )
-        st.plotly_chart(net_fig, theme=None)
+        st.plotly_chart(net_fig)
 
 with st.expander("How layers and activations create curved boundaries"):
     st.markdown(

@@ -2,7 +2,7 @@ import streamlit as st
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.neighbors import KNeighborsClassifier
 
-from utils.plots import INK, boundary_figure, line_chart
+from utils.plots import show_chart, INK, boundary_figure, line_chart
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 NEIGHBOURS = list(range(1, 31))
@@ -14,9 +14,22 @@ st.markdown(
 )
 
 controls, results = st.columns([1, 2.6], gap="large")
+st.session_state.setdefault("knn_k", 5)
+
+
+def _set_knn_preset(k_val, break_scale):
+    st.session_state["knn_k"] = k_val
+    st.session_state["knn_break_scaling"] = break_scale
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button("Noisy k=1", on_click=_set_knn_preset, args=(1, False), use_container_width=True)
+    p2.button("Balanced", on_click=_set_knn_preset, args=(7, False), use_container_width=True)
+    p3.button("Break scale", on_click=_set_knn_preset, args=(5, True), use_container_width=True)
     st.markdown("#### The model")
-    k = st.slider("Number of neighbours (k)", 1, 30, 5)
+    k = st.slider("Number of neighbours (k)", 1, 30, key="knn_k")
     metric = st.radio("Distance metric", ["euclidean", "manhattan", "chebyshev"])
     bundle = classification_data_ex(allow_break_scaling=True, allow_cv=True, key_prefix="knn")
 
@@ -85,14 +98,14 @@ with results:
         if not broken_scaling:
             figure.update_yaxes(scaleanchor="x")
             figure.update_xaxes(constrain="domain")
-        st.plotly_chart(figure, theme=None)
+        show_chart(figure)
 
     query_point_panel()
 
     st.markdown("**Accuracy for every k**")
     series = {"Training": train_scores, "5-fold CV": cv_means} if use_cv else {"Training": train_scores, "Test": test_scores}
     bands = {"5-fold CV": (cv_means, cv_stds)} if use_cv else None
-    st.plotly_chart(line_chart(NEIGHBOURS, series, "k", "Accuracy", mark=k, bands=bands), theme=None)
+    show_chart(line_chart(NEIGHBOURS, series, "k", "Accuracy", mark=k, bands=bands))
 
 with st.expander("What k, the metric, and scaling change"):
     st.markdown("A small k follows every point, including noisy ones. A large k smooths the boundary and "

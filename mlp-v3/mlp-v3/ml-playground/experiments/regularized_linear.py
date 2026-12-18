@@ -11,7 +11,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import PolynomialFeatures, StandardScaler
 
 from utils.data import make_polynomial_data
-from utils.plots import BLUE, INK, ORANGE, line_chart, style
+from utils.plots import show_chart, BLUE, INK, ORANGE, line_chart, style
 from utils.ui import mark_challenge_complete, show_code_expander
 
 ALPHAS = [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0]
@@ -25,16 +25,32 @@ st.markdown(
 st.session_state.setdefault("reg_sample", 0)
 
 controls, results = st.columns([1, 2.6], gap="large")
+st.session_state.setdefault("reg_penalty", "Ridge (L2)")
+st.session_state.setdefault("reg_alpha", 0.1)
+st.session_state.setdefault("reg_degree", 9)
+
+
+def _set_reg_preset(pen, a, deg):
+    st.session_state["reg_penalty"] = pen
+    st.session_state["reg_alpha"] = a
+    st.session_state["reg_degree"] = deg
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button("OLS wiggle", on_click=_set_reg_preset, args=("None (OLS)", 0.1, 11), use_container_width=True)
+    p2.button("Smooth L2", on_click=_set_reg_preset, args=("Ridge (L2)", 1.0, 11), use_container_width=True)
+    p3.button("Sparse L1", on_click=_set_reg_preset, args=("Lasso (L1)", 0.1, 11), use_container_width=True)
     st.markdown("#### The model")
-    penalty = st.radio("Regularisation", ["Ridge (L2)", "Lasso (L1)", "None (OLS)"])
+    penalty = st.radio("Regularisation", ["Ridge (L2)", "Lasso (L1)", "None (OLS)"], key="reg_penalty")
     alpha = st.select_slider(
         "Regularisation strength (α)",
         ALPHAS,
-        value=0.1,
+        key="reg_alpha",
         help="Larger α penalises weight size more strongly (ignored for OLS).",
     )
-    degree = st.slider("Polynomial degree", 1, 12, 9)
+    degree = st.slider("Polynomial degree", 1, 12, key="reg_degree")
     break_scaling = st.toggle(
         "Break feature scaling (skip StandardScaler)",
         value=False,
@@ -156,10 +172,9 @@ with results:
                        marker=dict(color=BLUE, size=8, line=dict(color="white", width=1)))
     figure.add_scatter(x=x_test, y=y_test, mode="markers", name="Test",
                        marker=dict(color=ORANGE, symbol="diamond", size=8, line=dict(color=INK, width=1)))
-    st.plotly_chart(
+    show_chart(
         style(figure, height=430, xaxis=dict(title="x", range=[-3.15, 3.15]),
               yaxis=dict(title="y", range=y_bounds)),
-        theme=None,
     )
 
     left, right = st.columns(2)
@@ -167,20 +182,18 @@ with results:
         st.markdown(f"**MSE across α** ({sweep_kind}, log scale)")
         mse_series = {"Training": sweep_train, "5-fold CV": cv_means} if use_cv else {"Training": sweep_train, "Test": sweep_test}
         bands = {"5-fold CV": (cv_means, cv_stds)} if use_cv else None
-        st.plotly_chart(
+        show_chart(
             line_chart(ALPHAS, mse_series, "α", "MSE",
                        mark=None if penalty == "None (OLS)" else alpha,
                        log_x=True, log_y=True, bands=bands),
-            theme=None,
-        )
+            )
     with right:
         st.markdown(f"**Weight paths across α** ({sweep_kind})")
         path_series = {f"x^{j + 1}": [row[j] for row in coef_paths] for j in range(degree)}
-        st.plotly_chart(
+        show_chart(
             line_chart(ALPHAS, path_series, "α", "Weight",
                        mark=None if penalty == "None (OLS)" else alpha, log_x=True),
-            theme=None,
-        )
+            )
 
 with st.expander("How Ridge and Lasso shrink weights"):
     st.markdown("Both add a penalty on the weights $w_1, \\dots, w_d$ to the ordinary squared error:")

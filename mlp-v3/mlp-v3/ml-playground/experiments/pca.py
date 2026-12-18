@@ -4,7 +4,7 @@ import streamlit as st
 from sklearn.decomposition import PCA
 
 from utils.data import make_pca_data
-from utils.plots import BLUE, COLOURS, GRID, INK, ORANGE, style
+from utils.plots import show_chart, BLUE, COLOURS, GRID, INK, ORANGE, style
 from utils.ui import mark_challenge_complete, show_code_expander
 
 st.title("Principal Component Analysis (PCA)")
@@ -109,15 +109,15 @@ with results:
             ))
         fig_3d.update_layout(
             height=450, margin=dict(l=0, r=0, t=35, b=0),
-            paper_bgcolor="white", font=dict(color=INK),
+            paper_bgcolor="rgba(0,0,0,0)",
             legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0),
             scene=dict(
-                xaxis=dict(title="Feature 1", gridcolor=GRID, backgroundcolor="white"),
-                yaxis=dict(title="Feature 2", gridcolor=GRID, backgroundcolor="white"),
-                zaxis=dict(title="Feature 3", gridcolor=GRID, backgroundcolor="white"),
+                xaxis=dict(title="Feature 1", gridcolor=GRID, backgroundcolor="rgba(0,0,0,0)"),
+                yaxis=dict(title="Feature 2", gridcolor=GRID, backgroundcolor="rgba(0,0,0,0)"),
+                zaxis=dict(title="Feature 3", gridcolor=GRID, backgroundcolor="rgba(0,0,0,0)"),
             ),
         )
-        st.plotly_chart(fig_3d, theme=None)
+        show_chart(fig_3d)
 
     left, right = st.columns(2)
     with left:
@@ -130,11 +130,10 @@ with results:
                           line=dict(color=ORANGE, width=2.5))
         scree.add_hline(y=90, line=dict(color=INK, width=1, dash="dash"),
                         annotation_text="90% target", annotation_position="bottom right")
-        st.plotly_chart(
+        show_chart(
             style(scree, height=300, xaxis_title="Principal component",
                   yaxis=dict(title="Variance (%)", range=[0, 108])),
-            theme=None,
-        )
+            )
     with right:
         if k == 1:
             st.markdown("**1D projection onto PC1**")
@@ -143,10 +142,9 @@ with results:
                 mask = labels == lbl
                 proj_fig.add_histogram(x=projected[mask, 0], name=f"Group {lbl + 1}",
                                        opacity=0.7, marker_color=COLOURS[int(lbl) % len(COLOURS)])
-            st.plotly_chart(
+            show_chart(
                 style(proj_fig, height=300, barmode="overlay", xaxis_title="PC1", yaxis_title="Count"),
-                theme=None,
-            )
+                    )
         else:
             st.markdown("**2D projection (PC1 vs PC2)**")
             proj_fig = go.Figure()
@@ -158,11 +156,10 @@ with results:
                     marker=dict(color=COLOURS[int(lbl) % len(COLOURS)], size=7,
                                 line=dict(color="white", width=1)),
                 )
-            st.plotly_chart(
+            show_chart(
                 style(proj_fig, height=300, xaxis_title=f"PC1 ({ratios[0]:.0%})",
                       yaxis=dict(title=f"PC2 ({ratios[1]:.0%})")),
-                theme=None,
-            )
+                    )
 
 with st.expander("How PCA finds the principal components"):
     st.markdown(

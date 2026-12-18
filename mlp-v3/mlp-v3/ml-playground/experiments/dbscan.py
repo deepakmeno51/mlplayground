@@ -6,7 +6,7 @@ from sklearn.metrics import silhouette_score
 from sklearn.neighbors import NearestNeighbors
 
 from utils.data import make_cluster_data
-from utils.plots import COLOURS, INK, line_chart, style
+from utils.plots import show_chart, COLOURS, INK, line_chart, style
 from utils.ui import mark_challenge_complete, show_code_expander
 
 st.title("DBSCAN vs. K-Means")
@@ -94,8 +94,8 @@ with results:
                 x=noise_pts[:, 0], y=noise_pts[:, 1], mode="markers", name="Noise (-1)",
                 marker=dict(color="#8b95b0", symbol="x", size=9),
             )
-        st.plotly_chart(style(fig_db, height=400, xaxis_title="Feature 1",
-                              yaxis=dict(title="Feature 2", scaleanchor="x")), theme=None)
+        show_chart(style(fig_db, height=400, xaxis_title="Feature 1",
+                              yaxis=dict(title="Feature 2", scaleanchor="x")))
 
     with right:
         st.markdown(f"**K-Means** (k = {km_k})")
@@ -111,15 +111,15 @@ with results:
             x=centres[:, 0], y=centres[:, 1], mode="markers", name="Centroids",
             marker=dict(symbol="x", size=13, color=INK),
         )
-        st.plotly_chart(style(fig_km, height=400, xaxis_title="Feature 1",
-                              yaxis=dict(title="Feature 2", scaleanchor="x")), theme=None)
+        show_chart(style(fig_km, height=400, xaxis_title="Feature 1",
+                              yaxis=dict(title="Feature 2", scaleanchor="x")))
 
     st.markdown(f"**{min_samples}-distance elbow plot**: the sharp upward knee hints at a good `eps`")
     kd_fig = line_chart(range(len(k_dists)), {f"{min_samples}th neighbour distance": k_dists},
                         "Points sorted by distance", "Distance")
     kd_fig.add_hline(y=eps, line=dict(color=INK, width=1.5, dash="dot"),
                      annotation_text=f"eps = {eps:.2f}", annotation_position="top left")
-    st.plotly_chart(kd_fig, theme=None)
+    show_chart(kd_fig)
 
 with st.expander("How DBSCAN differs from K-Means"):
     st.markdown(

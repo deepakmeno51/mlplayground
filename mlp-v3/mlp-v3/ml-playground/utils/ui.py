@@ -1,4 +1,4 @@
-"""Shared UI helpers: data controls, challenge tracking, and copyable Python code."""
+"""Shared UI helpers: data controls, persisted challenge tracking, and copyable Python code."""
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -28,15 +28,45 @@ CHALLENGE_KEYS = [
 ]
 
 
-def mark_challenge_complete(page_key):
-    """Record a solved experiment challenge in session state."""
-    completed = st.session_state.setdefault("completed_challenges", set())
-    completed.add(page_key)
+def _sync_progress_to_query_params(completed):
+    """Persist solved challenges in URL query params so browser refreshes keep progress."""
+    try:
+        valid = sorted(set(completed) & set(CHALLENGE_KEYS))
+        if valid:
+            st.query_params["done"] = ",".join(valid)
+        elif "done" in st.query_params:
+            del st.query_params["done"]
+    except Exception:
+        pass
 
 
 def get_completed_challenges():
-    """Return the set of completed challenge keys."""
-    return st.session_state.setdefault("completed_challenges", set())
+    """Return the set of completed challenge keys, hydrating from URL query params once."""
+    if "completed_challenges" not in st.session_state:
+        hydrated = set()
+        try:
+            raw = st.query_params.get("done", "")
+            if isinstance(raw, list):
+                raw = ",".join(raw)
+            hydrated = {k.strip() for k in str(raw).split(",") if k.strip() in CHALLENGE_KEYS}
+        except Exception:
+            pass
+        st.session_state["completed_challenges"] = hydrated
+    return st.session_state["completed_challenges"]
+
+
+def mark_challenge_complete(page_key):
+    """Record a solved experiment challenge in session state and URL query params."""
+    completed = get_completed_challenges()
+    if page_key not in completed:
+        completed.add(page_key)
+        _sync_progress_to_query_params(completed)
+
+
+def reset_completed_challenges():
+    """Clear all solved challenges from session state and URL query params."""
+    st.session_state["completed_challenges"] = set()
+    _sync_progress_to_query_params(set())
 
 
 def show_code_expander(code_str, title="Copy Python code (your current settings)"):
@@ -64,20 +94,22 @@ def classification_data_ex(
 
     if source == "Synthetic":
         shapes = ["Moons", "Two blobs", "Circles"] + list(extra_shapes)
-        idx = shapes.index(default_shape) if default_shape in shapes else 0
-        kind = st.selectbox("Shape", shapes, index=idx)
-        n_points = st.slider("Number of points", 60, 400, 200, 20)
-        noise = st.slider("Noise", 0.0, 0.5, 0.25, 0.05)
-        if st.button("New sample", icon=":material/refresh:"):
+        shape_key = f"{key_prefix}_shape"
+        if shape_key not in st.session_state or st.session_state[shape_key] not in shapes:
+            st.session_state[shape_key] = default_shape if default_shape in shapes else shapes[0]
+        kind = st.selectbox("Shape", shapes, key=shape_key)
+        n_points = st.slider("Number of points", 60, 400, 200, 20, key=f"{key_prefix}_npts")
+        noise = st.slider("Noise", 0.0, 0.5, 0.25, 0.05, key=f"{key_prefix}_noise")
+        if st.button("New sample", icon=":material/refresh:", key=f"{key_prefix}_resample"):
             st.session_state.sample += 1
         points, labels = make_classification_data(kind, n_points, noise, st.session_state.sample)
         dataset_desc = f"Synthetic {kind} ({n_points} pts, noise={noise})"
     elif source == "Classic (sklearn)":
-        classic = st.selectbox("Dataset", ["Iris (2D)", "Breast Cancer (2D)", "Wine (2D)"])
+        classic = st.selectbox("Dataset", ["Iris (2D)", "Breast Cancer (2D)", "Wine (2D)"], key=f"{key_prefix}_classic")
         points, labels, feature_names = load_classic_dataset(classic)
         dataset_desc = classic
     else:
-        uploaded = st.file_uploader("Upload CSV (2 numeric features + target)", type=["csv"])
+        uploaded = st.file_uploader("Upload CSV (2 numeric features + target)", type=["csv"], key=f"{key_prefix}_csv")
         points = None
         if uploaded is not None:
             try:
@@ -113,6 +145,7 @@ def classification_data_ex(
         broken_scaling = st.toggle(
             "Break feature scaling (×100 on Feature 1)",
             value=False,
+            key=f"{key_prefix}_break_scaling",
             help="Multiplies Feature 1 by 100 to show how unscaled features distort distance-based models.",
         )
 
@@ -121,6 +154,7 @@ def classification_data_ex(
         use_cv = st.toggle(
             "Use 5-fold cross-validation",
             value=False,
+            key=f"{key_prefix}_use_cv",
             help="Evaluate hyperparameter curves with 5-fold CV on the training set (mean ± 1 std) instead of peeking at the test set.",
         )
 

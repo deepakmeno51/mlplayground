@@ -4,7 +4,7 @@ import streamlit as st
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.tree import DecisionTreeClassifier, export_text, plot_tree
 
-from utils.plots import boundary_figure, line_chart
+from utils.plots import show_chart, boundary_figure, line_chart
 from utils.ui import classification_data_ex, mark_challenge_complete, show_code_expander
 
 DEPTHS = list(range(1, 11))
@@ -16,9 +16,21 @@ st.markdown(
 )
 
 controls, results = st.columns([1, 2.6], gap="large")
+st.session_state.setdefault("dt_depth", 2)
+
+
+def _set_dt_preset(depth):
+    st.session_state["dt_depth"] = depth
+
+
 with controls:
+    st.markdown("#### Quick presets")
+    p1, p2, p3 = st.columns(3)
+    p1.button("Underfit", on_click=_set_dt_preset, args=(1,), use_container_width=True)
+    p2.button("Balanced", on_click=_set_dt_preset, args=(4,), use_container_width=True)
+    p3.button("Overfit", on_click=_set_dt_preset, args=(10,), use_container_width=True)
     st.markdown("#### The tree")
-    max_depth = st.slider("Maximum depth", 1, 10, 2)
+    max_depth = st.slider("Maximum depth", 1, 10, key="dt_depth")
     criterion = st.radio("Split criterion", ["gini", "entropy"])
     bundle = classification_data_ex(allow_break_scaling=False, allow_cv=True, key_prefix="dt")
 
@@ -62,9 +74,8 @@ with results:
     else:
         st.info("Challenge: find the shallowest tree with the highest test accuracy.", icon=":material/flag:")
 
-    event = st.plotly_chart(
+    event = show_chart(
         boundary_figure(model, train, test, feature_names=feature_names),
-        theme=None,
         on_select="rerun",
         selection_mode="points",
         key="dt_boundary",
@@ -97,9 +108,8 @@ with results:
     st.markdown("**Accuracy at every depth**: a widening gap between the lines is overfitting")
     series = {"Training": train_scores, "5-fold CV": cv_means} if use_cv else {"Training": train_scores, "Test": test_scores}
     bands = {"5-fold CV": (cv_means, cv_stds)} if use_cv else None
-    st.plotly_chart(
+    show_chart(
         line_chart(DEPTHS, series, "Maximum depth", "Accuracy", mark=max_depth, bands=bands),
-        theme=None,
     )
 
 st.subheader("The tree itself", anchor=False)
